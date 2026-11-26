@@ -18,7 +18,7 @@
 
 | Field | Information |
 |---|---|
-| Date | 2026-11-25 — revision 7: the browser checks skipped on a CI runner with no pinned bodies (§9). Revision 6: the summary as a crosstab, by the Owner's N120 (§6, §9). Revision 5: check 4 and the checks on the real package built (§9). Revision 4: step 3's page and checks 1 to 3 built (§5, §9). Revision 3: step 2 built (§5), and an assumption on media types (§8). Revision 2: approved by the Owner. Revision 1, the plan with N116 to N119 |
+| Date | 2026-11-25 — revision 8: the page's PR #34 and its preview; the types measured, and check 4 run against it with the diagnostic's `allow` list (§8, §9). Revision 7: the browser checks skipped on a CI runner with no pinned bodies (§9). Revision 6: the summary as a crosstab, by the Owner's N120 (§6, §9). Revision 5: check 4 and the checks on the real package built (§9). Revision 4: step 3's page and checks 1 to 3 built (§5, §9). Revision 3: step 2 built (§5), and an assumption on media types (§8). Revision 2: approved by the Owner. Revision 1, the plan with N116 to N119 |
 | Author | Claude Code |
 | Status | **Plan, approved by the Owner on 2026-11-25 (N115)**, with its decisions N116 to N119 and the choices of §7. Work starts from the tag `checkpoint-2.4` (`e9f3007`); nothing built yet |
 
@@ -236,9 +236,9 @@ Asked while building, after the first look at the real package:
   check 1 of §4 holds it.
 - **[measured, approximately]** §2 reads the capture's CSV text as each value's canonical form. The
   authoritative search is `verify`'s, on the exported package.
-- **[assumed]** Hosting serves `.mjs` as `text/javascript`, which a module script needs, and `.css`
-  as `text/css`, the types `release/media_types.txt` declares. The preview of the page's PR (N117)
-  proves it.
+- **[measured]** Hosting serves `.mjs` as `text/javascript`, which a module script needs, and `.css`
+  as `text/css`, the types `release/media_types.txt` declares: on the preview of PR #34, the page's
+  PR (N117), on 2026-11-25.
 - The real package on a preview is encrypted under public passwords (N22): whoever has the preview's
   URL can read it. That is the same as the publication at 2.10, by design.
 
@@ -321,8 +321,11 @@ no target yet; a variable stands in for one.
 
 **Check 4**, N96's oracle, is `tests/test_report_oracle.py`, run with `BICE_ORACLE=1`, before each PR and
 against a preview's URL (`BICE_ORACLE_URL`). It drives 2.3's own diagnostic,
-`prototypes/framework/browser/diagnostic.mjs`, unchanged: the same journey, and hooks in every realm,
-workers included. It judges four things:
+`prototypes/framework/browser/diagnostic.mjs`: the same journey, and hooks in every realm, workers
+included. Its one change, the Owner's choice of 2026-11-25, is an optional `allow` list of hosts that
+resolve beside the local server. 2.3's diagnostic resolves no other host, so it could not reach a
+preview. Against a preview, the test allows that preview's host alone, and every other host stays
+unresolved. It judges four things:
 
 - WebCrypto only within a login attempt, and no successful unwrap or decrypt in the wrong one;
 - no write to any store;
@@ -331,10 +334,11 @@ workers included. It judges four things:
 
 It reports the closed profile's files that hold a text of the invented package.
 
-- **[measured]** 6 passed in about 18 s; on disk, no file held one.
+- **[measured]** 6 passed in about 18 s; on disk, no file held one. Against PR #34's preview, 6 passed
+  in about 24 s, with no file holding one. Before the `allow` list, the journey found no login box
+  there.
 - **[measured]** Counter-proofs: a page that keeps a chart row in `sessionStorage` and derives a key on
   load fails three of the judged checks.
 
-**Not done yet**: the page's PR and its preview (N117), after PR #33. Then `export collisions` at the
-page's commit, check 4 against the preview, and the real package's PR.
+**Not done yet**: `export collisions` at the page's commit, after PR #34, and the real package's PR.
 

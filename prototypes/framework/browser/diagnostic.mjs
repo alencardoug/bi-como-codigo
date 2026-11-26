@@ -9,7 +9,10 @@
 //
 //   node diagnostic.mjs <config.json>
 //
-// config: { url, out, profile, password, wrong, chrome?, fulfill?: {url: b64} }
+// config: { url, out, profile, password, wrong, chrome?, fulfill?: {url: b64}, allow?: [host] }
+//
+// allow (stage 2.5): hosts that resolve beside the local server, so the journey
+// can run against a deployed preview; every other host stays unresolved.
 
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -26,6 +29,10 @@ const wall = () => Date.now();
 const trace = (...a) => { if (process.env.BICE_TRACE) console.error(new Date().toISOString(), ...a); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const allow = config.allow || [];
+for (const host of allow) {  // a host name only: a comma or a space would be a rule of its own
+  if (!/^[a-z0-9.-]+$/.test(host)) throw new Error(`allow: not a host name: ${JSON.stringify(host)}`);
+}
 const chrome = spawn(config.chrome || "google-chrome", [
   "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
   "--disable-component-update", "--disable-sync",
@@ -33,7 +40,7 @@ const chrome = spawn(config.chrome || "google-chrome", [
   // the search page's async calls) would otherwise fill the HTTP cache with
   // bodies that are no part of the journey, read as leads (PROTO-3-09). A
   // pinned third-party body is fulfilled by interception, before any lookup.
-  "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--disable-features=AutofillServerCommunication",
+  `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1${allow.map((h) => `, EXCLUDE ${h}`).join("")}`, "--disable-features=AutofillServerCommunication",
   `--user-data-dir=${config.profile}`, "--remote-debugging-port=0", "about:blank",
 ], { stdio: ["ignore", "ignore", "pipe"] });
 const wsUrl = await new Promise((resolve, reject) => {

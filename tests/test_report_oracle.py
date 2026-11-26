@@ -36,6 +36,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import urllib.parse
 
 import pytest
 
@@ -86,6 +87,8 @@ def raw(tmp_path_factory):
         "wrong": "nao-e-a-senha", "chrome": chrome,
         "fulfill": {pin["url"]: base64.b64encode((cache / pin["sha256"]).read_bytes()).decode() for pin in pins},
     }
+    if server is None:  # a preview: its host alone resolves beside the local one; the pinned bodies are still fulfilled
+        config["allow"] = [urllib.parse.urlsplit(url).hostname]
     (work / "config.json").write_text(json.dumps(config))
     try:
         run = subprocess.run(["node", str(DRIVER), str(work / "config.json")], capture_output=True, text=True, timeout=600)
