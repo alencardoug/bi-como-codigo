@@ -66,7 +66,7 @@ def needles() -> list[bytes]:
 
 
 @pytest.fixture(scope="module")
-def raw(tmp_path_factory):
+def raw(tmp_path_factory, invented_package):
     chrome = os.environ.get("BICE_CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
     if not chrome or not shutil.which("node"):
         pytest.fail("check 4 needs Chrome and Node")
@@ -77,7 +77,7 @@ def raw(tmp_path_factory):
     url = os.environ.get("BICE_ORACLE_URL")
     if not url:
         deploy = work / "deploy"
-        r.build(ROOT, deploy)
+        page._build_report_site(deploy, invented_package)
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(page._Handler, directory=str(deploy)))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_address[1]}/relatorios/p01.html"

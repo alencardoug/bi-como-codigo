@@ -177,17 +177,22 @@ def payloads(contract: c.Contract) -> dict[str, tuple[bytes, bytes]]:
     return {rid: (totals(contract, report, rows[rid]), parquet(report, rows[rid])) for rid, report in contract.reports.items()}
 
 
-def main() -> int:
+def write_package(out: pathlib.Path) -> int:
     declared = release.profiles(ROOT)
     contract, _ = c.load(ROOT)
     manifest, files = e.encrypt_package(declared, payloads(contract))
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
-    (OUT / "manifest.json").write_bytes(manifest)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    (out / "manifest.json").write_bytes(manifest)
     for name, data in files.items():
-        (OUT / name).write_bytes(data)
-    print(f"wrote {OUT.relative_to(ROOT)}: manifest.json and {len(files)} envelope(s)")
+        (out / name).write_bytes(data)
+    return len(files)
+
+
+def main() -> int:
+    count = write_package(OUT)
+    print(f"wrote {OUT.relative_to(ROOT)}: manifest.json and {count} envelope(s)")
     return 0
 
 

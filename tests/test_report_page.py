@@ -1,6 +1,6 @@
 """The report page's checks (docs/report_page.md §4, N119), P01 first.
 
-- The declaration: its pins are the ones `site/app/cdn.json` writes; its queries
+- The declaration: its pins are the ones `site/report_assets/cdn.json` writes; its queries
   sum only what the pinned metadata calls additive; its question is the
   metadata's.
 - Checks 1 to 3, in headless Chrome over the committed site and its invented
@@ -21,8 +21,13 @@ the profile's public password (N22), through the Python reader. Its Parquet is
 read in a private temporary folder, removed at once. A failure's detail would
 print values, so the command prints names only:
 
-    BICE_REPORT_PACKAGE=<folder> uv run --frozen pytest -q --tb=no -rN -p no:cacheprovider tests/test_report_page.py The pinned third-party
-bodies are cached by their sha256 in `BICE_CDN_CACHE` — by default
+    BICE_REPORT_PACKAGE=<folder> uv run --frozen pytest -q --tb=no -rN -p no:cacheprovider tests/test_report_page.py
+
+Set `BICE_REPORT_URL` to the full P01 page URL to check a preview. Set
+`BICE_REPORT_PACKAGE` as well when that preview serves the real package, so
+the expected rows come from the local sealed export.
+
+The pinned third-party bodies are cached by their sha256 in `BICE_CDN_CACHE` — by default
 `$XDG_CACHE_HOME/bi-como-codigo/cdn` —, fetched once and checked.
 """
 
@@ -54,7 +59,7 @@ import site_fixture as sf  # noqa: E402
 
 PAGE = ROOT / "site" / "relatorios" / "p01.report.json"
 DECLARATION = json.loads(PAGE.read_text(encoding="utf-8"))
-CDN = ROOT / "site" / "app" / "cdn.json"
+CDN = ROOT / "site" / "report_assets" / "cdn.json"
 DRIVER = ROOT / "tests" / "browser" / "report_page.mjs"
 NBSP = " "
 
@@ -210,28 +215,36 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def _build_report_site(deploy: pathlib.Path, package: pathlib.Path) -> None:
+    r.build(ROOT, deploy)
+    shutil.rmtree(deploy / "package")
+    shutil.copytree(package, deploy / "package")
+
+
 @pytest.fixture(scope="module")
-def seen(tmp_path_factory):
+def seen(tmp_path_factory, invented_package):
     chrome = os.environ.get("BICE_CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
     if not chrome or not shutil.which("node"):
         if os.environ.get("CI"):
             pytest.skip("no Chrome or Node on this runner")
         pytest.fail("the report page's checks 1 to 3 need Chrome and Node (N119); BICE_CHROME names Chrome")
     cache = _cdn_cache()
-    deploy = tmp_path_factory.mktemp("report") / "deploy"
-    r.build(ROOT, deploy)
-    if REAL:  # the page served with the real package in place of the invented one
-        shutil.rmtree(deploy / "package")
-        shutil.copytree(REAL, deploy / "package")
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Handler, directory=str(deploy)))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = os.environ.get("BICE_REPORT_URL")
+    server = None
+    if not url:
+        deploy = tmp_path_factory.mktemp("report") / "deploy"
+        _build_report_site(deploy, pathlib.Path(REAL) if REAL else invented_package)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Handler, directory=str(deploy)))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_address[1]}/relatorios/p01.html"
     password = next(p.password for p in r.profiles(ROOT) if p.id == DECLARATION["profile"])
     try:
-        url = f"http://127.0.0.1:{server.server_address[1]}/relatorios/p01.html"
         run = subprocess.run(["node", str(DRIVER), url, password, str(cache), str(CDN)], capture_output=True, text=True,
                              timeout=240, env={**os.environ, "BICE_CHROME": chrome})
     finally:
-        server.shutdown()
+        if server is not None:
+            server.shutdown()
+            server.server_close()
     assert run.returncode == 0, run.stderr[-3000:]
     return json.loads(run.stdout)
 
@@ -272,12 +285,20 @@ def test_the_summary_agrees_with_the_package(seen, filter_):
 
 
 @pytest.mark.parametrize("filter_", ["todos", *CHANNELS])
-def test_the_detail_of_the_last_month_agrees_with_the_package(seen, filter_):
-    rows = sorted((x for x in ROWS if x["year_month"] == LAST and filter_ in ("todos", x["sales_channel_name"])),
-                  key=lambda x: (x["sales_channel_name"], x["category_name"]))
-    expected = [[x["sales_channel_name"], x["category_name"], integer(x["order_count"]), integer(x["unit_count"]), brl(x["net_revenue_amount"])]
-                for x in rows] or [[EMPTY]]
-    assert seen["views"][filter_]["tables"]["detail"] == expected + [{"note": PARTIAL}]
+def test_the_detail_of_every_month_agrees_with_the_package(seen, filter_):
+    details = seen["views"][filter_]["details"]
+    filtered = [row for row in ROWS if filter_ in ("todos", row["sales_channel_name"])]
+    for month in MONTHS:
+        rows = sorted((row for row in filtered if row["year_month"] == month),
+                      key=lambda row: (row["sales_channel_name"], row["category_name"]))
+        expected = [
+            [row["sales_channel_name"], row["category_name"], integer(row["order_count"]),
+             integer(row["unit_count"]), brl(row["net_revenue_amount"])]
+            for row in rows
+        ] or [[EMPTY]]
+        if month == LAST:
+            expected.append({"note": PARTIAL})
+        assert details[month] == expected, month
 
 
 def _hex(colour: str) -> tuple[int, int, int]:
@@ -456,15 +477,10 @@ def contrast(a, b) -> float:
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 def test_both_schemes_are_legible(seen, scheme):
-    """Text at 4.5:1 against its surface in both schemes; each series at 3:1 in
-    the dark, and in the light, where three of the validated slots fall below
-    it, the summary table is the relief; the chart wears the scheme's series."""
+    """Check each scheme's text and the colours used by the chart."""
     s = seen["schemes"][scheme]
     assert contrast(s["text"], s["surface"]) >= 4.5 and contrast(s["muted"], s["surface"]) >= 4.5
-    if scheme == "dark":
-        assert all(contrast(colour, s["surface"]) >= 3 for colour in s["tokens"][:len(ROOTS)])
-    else:
-        assert seen["views"]["todos"]["tables"]["summary"]
+    assert all(contrast(colour, s["surface"]) >= 3 for colour in s["tokens"][:len(ROOTS)])
     assert {_hex(c) for c in s["strokes"]} == {_hex(c) for c in s["tokens"][:len(ROOTS)]}
     assert _hex(s["body"][0]) == _hex(s["surface"])
 

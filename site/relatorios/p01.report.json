@@ -1,5 +1,5 @@
 {
- "about": "P01 on the report page (docs/report_page.md §3.2): its queries, two inputs, chart and two tables, run by app/report.mjs over the table the page registers after login. The queries read the view as it is; they sum only the columns the metadata calls additive, and never order_count, which counts an order in each of its categories. The chart reads the whole grid of months by root categories, null where a cell has no row, so its lines break there and every month stays on the axis (M63). The partial month — the last, by `partial` — is drawn dashed from the month before and marked as incomplete. The summary is a crosstab of months by root categories: its query gives the grid as long rows, and the runner only pivots and formats them, summing nothing. Amounts reach the page as exact decimal text, and as DOUBLE only to be drawn.",
+ "about": "P01 on the report page (docs/report_page.md §3.2): its queries, two inputs, chart and two tables, run by report_assets/report.mjs over the table the page registers after login. The queries read the view as it is; they sum only the columns the metadata calls additive, and never order_count, which counts an order in each of its categories. The chart reads the whole grid of months by root categories, null where a cell has no row, so its lines break there and every month stays on the axis (M63). The partial month — the last, by `partial` — is drawn dashed from the month before and marked as incomplete. The summary is a crosstab of months by root categories: its query gives the grid as long rows, and the runner only pivots and formats them, summing nothing. Amounts reach the page as exact decimal text, and as DOUBLE only to be drawn.",
  "id": "P01",
  "title": "Receita por canal e categoria",
  "question": "Qual a receita líquida por mês, canal e categoria de produto?",
@@ -130,14 +130,14 @@
         },
         {
          "test": "perto",
-         "value": 0.15
+         "value": 0.2
         },
         {
          "test": "length(isolados) === 0 || indexof(isolados, datum.root_category_name) >= 0",
          "value": 1
         }
        ],
-       "value": 0.15
+       "value": 0.2
       },
       "strokeWidth": {
        "condition": {
@@ -205,7 +205,7 @@
         "test": "length(isolados) === 0 || indexof(isolados, datum.root_category_name) >= 0",
         "value": 1
        },
-       "value": 0.15
+       "value": 0.2
       }
      }
     },

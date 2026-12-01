@@ -8,8 +8,7 @@
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const INT = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
-// An amount arrives as the exact decimal text DuckDB cast it to ("1234.50");
-// Intl formats a decimal string exactly, never through a binary double.
+// Intl formats the decimal text from DuckDB without rounding it to a double.
 export function format(value, kind) {
   if (value === null || value === undefined) return null;
   if (kind === "brl") return BRL.format(String(value));

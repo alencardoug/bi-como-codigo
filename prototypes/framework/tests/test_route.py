@@ -97,6 +97,7 @@ def test_an_interrupted_build_is_recorded_before_it_runs(tmp_path):
 
 
 def test_the_harness_must_be_the_commit_it_names(tmp_path, monkeypatch):
+    monkeypatch.setattr(route, "envelope_path", lambda _commit: route.roots.ENVELOPE)
     monkeypatch.setattr(route, "_git", lambda *a: " M prototypes/framework/route.py" if a[0] == "status" else "x")
     with pytest.raises(route.Refused, match="not .* as committed"):
         route.harness_inputs("x")
@@ -128,7 +129,7 @@ def test_evidence_encrypted_sources_have_no_source_and_the_encrypted_page():
     page = next(e for e in route.evidence_sources(HEAD).entries if e.dest == "pages/index.md")
     assert page.source.endswith(":prototypes/framework/evidence/encrypted/pages/index.md")
     envelope = next(e for e in route.evidence_sources(HEAD).entries if e.dest == "components/envelope.mjs")
-    assert envelope.source.endswith(":site/app/envelope.mjs")
+    assert envelope.source.endswith(f":{route.envelope_path(HEAD)}")
 
 
 def test_a_second_invocation_on_the_same_runs_is_refused_while_one_holds_it(tmp_path):
@@ -194,6 +195,8 @@ def test_a_head_with_the_same_harness_objects_is_the_same_harness(monkeypatch):
     real = route._git
 
     def git(*args):
+        if args[:3] == ("ls-tree", "--name-only", "OTHER"):
+            return real(*args[:2], "HEAD", *args[3:])
         if args[:1] == ("rev-parse",) and args[1].startswith("OTHER"):
             return real("rev-parse", "HEAD" + args[1][len("OTHER"):]) if ":" in args[1] else "f" * 40
         return real(*args)
@@ -211,6 +214,18 @@ def test_a_snapshot_is_the_commits_objects_read_only(tmp_path):
     assert not os.access(dest / rel, os.W_OK) and not (dest / ".git").exists()
     assert not (dest / "prototypes/framework/runs").exists()  # nothing ignored, nothing of the runs
     route._writable(dest)
+
+
+@pytest.mark.parametrize(("commit", "path"), [
+    ("a4f333f", "web/envelope.mjs"),
+    ("1c7be67", "site/app/envelope.mjs"),
+])
+def test_a_snapshot_keeps_the_reader_at_its_historical_path(tmp_path, commit, path):
+    dest = route.snapshot(commit, tmp_path / "s")
+    try:
+        assert (dest / path).is_file()
+    finally:
+        route._writable(dest)
 
 
 def test_pinned_runs_the_script_from_the_snapshot_with_the_real_roots(tmp_path):

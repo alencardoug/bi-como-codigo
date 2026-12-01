@@ -1,7 +1,6 @@
 // The query engine of the report pages (docs/report_page.md §3.1): DuckDB-WASM
-// and its Parquet extension, pinned (site/app/cdn.json; N94, N98), started on
-// load — they carry no data — and ended with their worker at logout. Nothing
-// is written to any store.
+// and its Parquet extension, pinned (site/report_assets/cdn.json; N94, N98), started on
+// load. The worker keeps report data in memory and ends at logout.
 import * as duckdb from "@duckdb/duckdb-wasm";
 import pins from "./pins.mjs";
 

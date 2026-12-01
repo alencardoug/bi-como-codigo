@@ -68,14 +68,26 @@ const key = async (k, shift = false) => {
   for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: CODES[k], modifiers: shift ? 8 : 0 });
 };
 const settled = async () => { await sleep(50); await waitFor(`document.querySelector("[data-bice=loading]").hidden`); await ev(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`); };
+const select = async (input, value) => {
+  await ev(`(() => {
+    const field = document.querySelector("[data-bice=${input}]");
+    field.value = ${JSON.stringify(value)};
+    field.dispatchEvent(new Event("change"));
+  })()`);
+  await settled();
+};
 
 // What the page shows, read in the page.
-const READ = String.raw`(() => {
+const TABLE_ROWS = String.raw`(table) => {
   // a crosstab's empty cell is read as what is seen and what is said; a row header as such
   const cell = (td) => td.querySelector("[aria-hidden=true]") ? { mark: td.querySelector("[aria-hidden=true]").textContent, said: td.querySelector(".visually-hidden").textContent }
     : td.matches("th[scope=row]") ? { row: td.textContent } : td.textContent;
-  const cells = (t) => [...t.querySelectorAll("tbody tr, tfoot tr")].map((tr) => tr.classList.contains("note") || tr.parentElement.tagName === "TFOOT"
+  return [...table.querySelectorAll("tbody tr, tfoot tr")].map((tr) => tr.classList.contains("note") || tr.parentElement.tagName === "TFOOT"
     ? { note: tr.textContent } : [...tr.children].map(cell));
+}`;
+const DETAIL = `(${TABLE_ROWS})(document.querySelector("table[data-bice=detail]"))`;
+const READ = String.raw`(() => {
+  const cells = ${TABLE_ROWS};
   const all = [...document.querySelectorAll("[data-bice=tables] table")];
   const tables = Object.fromEntries(all.map((t) => [t.dataset.bice, cells(t)]));
   const heads = Object.fromEntries(all.map((t) => [t.dataset.bice, [...t.querySelectorAll("thead th")].map((th) => th.textContent)]));
@@ -127,8 +139,7 @@ out.question = await ev(`document.querySelector("[data-bice=question]").textCont
 // Check 1, per filter: tables, chart, and the popup at every month.
 out.views = {};
 for (const filter of out.inputs.filter.options) {
-  await ev(`(() => { const s = document.querySelector("[data-bice=filter]"); s.value = ${JSON.stringify(filter)}; s.dispatchEvent(new Event("change")); return true; })()`);
-  await settled();
+  await select("filter", filter);
   const view = await ev(READ);
   await ev(`document.querySelector("[data-bice=chart]").focus(); true`);
   await key("Home");
@@ -140,13 +151,17 @@ for (const filter of out.inputs.filter.options) {
     await key("ArrowRight");
   }
   await key("Escape");
+  view.details = {};
+  for (const month of out.inputs.month.options) {
+    await select("month", month);
+    view.details[month] = await ev(DETAIL);
+  }
   view.announce = null;
   out.views[filter] = view;
 }
 
 // Check 2: the interactions, under every channel.
-await ev(`(() => { const s = document.querySelector("[data-bice=filter]"); s.value = ${JSON.stringify(out.inputs.filter.options[0])}; s.dispatchEvent(new Event("change")); return true; })()`);
-await settled();
+await select("filter", out.inputs.filter.options[0]);
 const it = {};
 const legendAt = async (n) => ev(`(() => { const r = document.querySelectorAll(".legend-item")[${n}].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
 const click = async ([x, y], shift = false, count = 1) => {

@@ -72,15 +72,18 @@ def test_the_report_pages_paths_reach_hosting(repo):
     P01 among them —; other files in the same folders are not included."""
     (repo / "site" / "relatorios" / "p99.html").write_text("<!doctype html><title>P99</title>")
     (repo / "site" / "relatorios" / "p99.report.json").write_text('{"id": "P99"}')
-    (repo / "site" / "app" / "extra.mjs").write_text("export const extra = true;\n")
-    (repo / "site" / "app" / "extra.css").write_text("body { margin: 0 }\n")
-    (repo / "site" / "app" / "notes.md").write_text("not included")
+    (repo / "site" / "report_assets" / "extra.mjs").write_text("export const extra = true;\n")
+    (repo / "site" / "report_assets" / "extra.css").write_text("body { margin: 0 }\n")
+    (repo / "site" / "report_assets" / "notes.md").write_text("not included")
     (repo / "site" / "relatorios" / "draft.json").write_text("{}")
+    retired = repo / "site" / "app"
+    retired.mkdir()
+    (retired / "legacy.mjs").write_text("export const legacy = true;\n")
     body = r.verify(repo, built(repo), live=no_live)
     paths = {f["path"] for f in body["files"]}
-    assert {"relatorios/p99.html", "relatorios/p99.report.json", "app/extra.mjs", "app/extra.css"} <= paths
-    assert {"relatorios/p01.html", "relatorios/p01.report.json", "app/page.mjs", "app/page.css", "app/envelope.mjs"} <= paths
-    assert not {"app/notes.md", "relatorios/draft.json", "app/cdn.json"} & paths
+    assert {"relatorios/p99.html", "relatorios/p99.report.json", "report_assets/extra.mjs", "report_assets/extra.css"} <= paths
+    assert {"relatorios/p01.html", "relatorios/p01.report.json", "report_assets/page.mjs", "report_assets/page.css", "report_assets/envelope.mjs"} <= paths
+    assert not {"report_assets/notes.md", "relatorios/draft.json", "report_assets/cdn.json", "app/legacy.mjs"} & paths
 
 
 @pytest.mark.parametrize(

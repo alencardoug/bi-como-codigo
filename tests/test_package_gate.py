@@ -24,9 +24,10 @@ import site_fixture as sf  # noqa: E402
 
 
 @pytest.fixture
-def repo(tmp_path: pathlib.Path) -> pathlib.Path:
+def repo(tmp_path: pathlib.Path, invented_package: pathlib.Path) -> pathlib.Path:
     for name in ("release", "site"):
-        shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("node_modules"))
+        shutil.copytree(ROOT / name, tmp_path / name, ignore=shutil.ignore_patterns("node_modules", "package"))
+    shutil.copytree(invented_package, tmp_path / "site" / "package")
     return tmp_path
 
 
@@ -155,8 +156,10 @@ def refused(repo, code: str, live=no_live, where: str | None = None):
 # --- the controls -------------------------------------------------------------------
 
 
-def test_the_committed_fixture_passes(repo):
-    body = verify(repo)
+def test_the_committed_package_passes(tmp_path):
+    deploy = tmp_path / "deploy"
+    r.build(ROOT, deploy)
+    body = r.verify(ROOT, deploy, live=no_live)
     assert body["live"] == "none" and body["checked_at"].endswith("Z")
 
 
@@ -282,7 +285,7 @@ def test_mut07e_would_be_refused_by_a_match_by_substring(repo, monkeypatch):
     report page's own code is left out of this copy of the site: under a
     match by substring it is refused first, as M62 measured, and this test is
     about the hash in index.html."""
-    shutil.rmtree(repo / "site" / "app")
+    shutil.rmtree(repo / "site" / "report_assets")
     shutil.rmtree(repo / "site" / "relatorios")
     _only_the_count_says_140(repo)
     monkeypatch.setattr(c, "found", lambda needle, data: needle in data)
@@ -323,7 +326,7 @@ def test_the_manifest_s_typed_fields_are_not_searched(repo):
     The envelope's reader, served from stage 2.5, writes the same minimum as a
     token (`ITERATIONS_MIN = 600000;`), which the inspection rightly finds; the
     test is about the manifest, so its copy of the site leaves the reader out."""
-    (repo / "site" / "app" / "envelope.mjs").unlink()
+    (repo / "site" / "report_assets" / "envelope.mjs").unlink()
     k = contract(repo)
     data = [replaced(sf.invent(k.reports["P01"], 1)[0], text_at(), "600000")]
     seal(repo, payloads(repo, P01=(sf.totals(k, k.reports["P01"], data), sf.parquet(k.reports["P01"], data))))

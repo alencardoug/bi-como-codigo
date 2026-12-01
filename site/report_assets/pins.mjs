@@ -1,5 +1,5 @@
 // The bodies the report pages fetch themselves, each with its integrity: written by
-// tests/report_pins.py from site/app/cdn.json, never by hand.
+// tests/report_pins.py from site/report_assets/cdn.json, never by hand.
 export default {
  "duckdb_parquet": {
   "extension": "parquet",

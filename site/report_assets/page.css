@@ -1,10 +1,5 @@
-/* The report pages (docs/report_page.md §3.4). Every colour is a token: the
-   light values on :root, the dark ones under the system's scheme only (N118),
-   no toggle and no store. The series are the first slots of the validated
-   categorical palette, light and dark stepped apart and each checked against
-   its own surface; text never wears a series colour. A hex made only of
-   digits would be a number the gate searches (N116), so every token holds a
-   letter. */
+/* The light and dark colours follow the system scheme (N118). Each series
+   colour is checked against its own surface (docs/report_page.md §3.4). */
 
 :root {
   color-scheme: light;
@@ -15,9 +10,9 @@
   --accent: #1f5fb8;
   --raised: #f4f6f8;
   --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-4: #f2a600;
+  --series-2: #dc672b;
+  --series-3: #009877;
+  --series-4: #bc8000;
   --chart-height: 18rem;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }

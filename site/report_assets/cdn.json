@@ -1,5 +1,5 @@
 {
- "about": "What the report pages load from a third party (docs/report_page.md §3.1; the pins of stage 2.3, N94 and N98, unchanged). role 'module' is mapped by the import map under its specifier; 'script' is a classic script with its integrity; 'fetch' is fetched by the page with its integrity and handed to DuckDB as a blob URL; 'extension' likewise, loaded with LOAD, autoloading off. tests/report_pins.py writes the pages' import map and scripts, and site/app/pins.mjs, from this file; make check refuses a page that differs. Not deployed: release/include.txt admits no JSON from site/app/.",
+ "about": "What the report pages load from a third party (docs/report_page.md §3.1; the pins of stage 2.3, N94 and N98, unchanged). role 'module' is mapped by the import map under its specifier; 'script' is a classic script with its integrity; 'fetch' is fetched by the page with its integrity and handed to DuckDB as a blob URL; 'extension' likewise, loaded with LOAD, autoloading off. tests/report_pins.py writes the pages' import map and scripts, and site/report_assets/pins.mjs, from this file; make check refuses a page that differs. Not deployed: release/include.txt admits no JSON from site/report_assets/.",
  "files": [
   {
    "name": "duckdb",

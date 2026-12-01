@@ -2,7 +2,7 @@
 // <main data-bice-declaration>, the engine started on load, and nothing
 // opened before the visitor submits. After login the report's Parquet is a
 // table in DuckDB-WASM and every query runs there, in the browser. Logout ends
-// the engine's worker and replaces the page. Nothing is written to any store.
+// the engine's worker and replaces the page.
 import * as engine from "./engine.mjs";
 import * as source from "./source.mjs";
 import * as runner from "./report.mjs";

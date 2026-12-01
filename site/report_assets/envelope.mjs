@@ -16,11 +16,15 @@ const subtle = globalThis.crypto.subtle;
 const MAGIC = [0x42, 0x49, 0x43, 0x45];
 const FORMAT_VERSION = 1;
 const ALGORITHM_BYTES = [1, 1, 1, 1, 1];
-const LENGTH_BYTES = [32, 16, 12, 16, 40];
+const KEY_LEN = 32;
+const KEY_BITS = KEY_LEN * 8;
 const SALT_LEN = 16;
 const IV_LEN = 12;
 const TAG_LEN = 16;
 const WRAPPED_LEN = 40;
+const LENGTH_BYTES = [KEY_LEN, SALT_LEN, IV_LEN, TAG_LEN, WRAPPED_LEN];
+const SHA256_LEN = 32;
+const SHA256 = `SHA-${SHA256_LEN * 8}`;
 const PACKAGE_ID_LEN = 16;
 const REPORT_ID_MAX = 16;
 const PROFILE_ID_MAX = 32;
@@ -175,7 +179,7 @@ export function validateManifest(data) {
   require(typesOk, MANIFEST_INVALID, "manifest_types");
   const versionsOk = data.manifest_version === 1 && data.envelope_format_version === FORMAT_VERSION;
   require(versionsOk, MANIFEST_INVALID, "manifest_versions");
-  const hexesOk = hexOk(data.package_id, 2 * PACKAGE_ID_LEN) && profiles.every((p) => hexOk(p.salt, 2 * SALT_LEN)) && reports.every((r) => hexOk(r.sha256, 64));
+  const hexesOk = hexOk(data.package_id, 2 * PACKAGE_ID_LEN) && profiles.every((p) => hexOk(p.salt, 2 * SALT_LEN)) && reports.every((r) => hexOk(r.sha256, 2 * SHA256_LEN));
   require(hexesOk, MANIFEST_INVALID, "manifest_hex");
   const profileIds = profiles.map((p) => p.id);
   const reportIds = reports.map((r) => r.id);
@@ -312,9 +316,9 @@ export async function login(manifest, profileId, password) {
   if (!profile) throw new TypeError(`profile ${profileId} is not in the manifest`);
   const base = await subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
   const kek = await subtle.deriveKey(
-    { name: "PBKDF2", salt: profile.salt, iterations: profile.iterations, hash: "SHA-256" },
+    { name: "PBKDF2", salt: profile.salt, iterations: profile.iterations, hash: SHA256 },
     base,
-    { name: "AES-KW", length: 256 },
+    { name: "AES-KW", length: KEY_BITS },
     false,
     ["unwrapKey"],
   );
@@ -329,7 +333,7 @@ export async function openReport(manifest, envelope, reportId, key) {
   if (!equalBytes(key.packageId, manifest.packageId)) throw new TypeError("the key was derived for another package: log in again");
   // 1
   require(envelope.length === entry.size, INTEGRITY_MISMATCH, "size_equal");
-  const digest = toHex(new Uint8Array(await subtle.digest("SHA-256", envelope)));
+  const digest = toHex(new Uint8Array(await subtle.digest(SHA256, envelope)));
   require(digest === entry.sha256, INTEGRITY_MISMATCH, "sha256_equal");
   // 2
   const header = parseHeader(envelope);
@@ -352,7 +356,7 @@ export async function openReport(manifest, envelope, reportId, key) {
   // 7
   let dek;
   try {
-    dek = await subtle.unwrapKey("raw", mine[0].wrappedKey, key.kek, "AES-KW", { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    dek = await subtle.unwrapKey("raw", mine[0].wrappedKey, key.kek, "AES-KW", { name: "AES-GCM", length: KEY_BITS }, false, ["decrypt"]);
   } catch {
     throw new Refused(UNWRAP_FAILED, null);
   }

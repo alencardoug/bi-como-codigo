@@ -1,13 +1,13 @@
-"""Writes the third-party pins of the report pages from `site/app/cdn.json`
+"""Writes the third-party pins of the report pages from `site/report_assets/cdn.json`
 (docs/report_page.md §3.1, C1): there is no build, so what a page serves is
 what is committed, and this script is how the committed pins are written.
 
 - In each page of `site/relatorios/*.html`, the block between
   `<!-- bice:pins -->` and `<!-- /bice:pins -->`: the import map — each
   `module` under its specifier, with its integrity, and `apache-arrow` mapped
-  to the page's own `app/arrow.mjs` — and each `script` as a classic script
+  to the page's own `report_assets/arrow.mjs` — and each `script` as a classic script
   with its integrity.
-- `site/app/pins.mjs`: the bodies the page fetches itself — the engine's
+- `site/report_assets/pins.mjs`: the bodies the page fetches itself — the engine's
   worker and WASM, the Parquet extension —, each with its URL and integrity.
 
     uv run --frozen python tests/report_pins.py          # write
@@ -24,7 +24,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-APP = ROOT / "site" / "app"
+REPORT_ASSETS = ROOT / "site" / "report_assets"
 PAGES = ROOT / "site" / "relatorios"
 BLOCK = re.compile(r"<!-- bice:pins -->\n.*?<!-- /bice:pins -->", re.S)
 HOSTS = {"extension": "https://extensions.duckdb.org/"}
@@ -32,7 +32,7 @@ NPM = "https://cdn.jsdelivr.net/npm/"
 
 
 def declared() -> list[dict]:
-    files = json.loads((APP / "cdn.json").read_text(encoding="utf-8"))["files"]
+    files = json.loads((REPORT_ASSETS / "cdn.json").read_text(encoding="utf-8"))["files"]
     for f in files:
         host = HOSTS.get(f["role"], NPM)
         if not f["url"].startswith(host) or not f["integrity"].startswith("sha384-"):
@@ -42,7 +42,7 @@ def declared() -> list[dict]:
 
 def block(files: list[dict]) -> str:
     imports = {f["specifier"]: f["url"] for f in files if f["role"] == "module"}
-    imports["apache-arrow"] = "../app/arrow.mjs"  # the bundle imports it by name; the UMD script defines it
+    imports["apache-arrow"] = "../report_assets/arrow.mjs"  # the bundle imports it by name; the UMD script defines it
     integrity = {f["url"]: f["integrity"] for f in files if f["role"] == "module"}
     importmap = json.dumps({"imports": dict(sorted(imports.items())), "integrity": dict(sorted(integrity.items()))}, indent=1)
     scripts = "".join(
@@ -58,13 +58,13 @@ def pins_module(files: list[dict]) -> str:
         for f in files if f["role"] in ("fetch", "extension")
     }
     return ("// The bodies the report pages fetch themselves, each with its integrity: written by\n"
-            "// tests/report_pins.py from site/app/cdn.json, never by hand.\n"
+            "// tests/report_pins.py from site/report_assets/cdn.json, never by hand.\n"
             f"export default {json.dumps(fetched, indent=1, sort_keys=True)};\n")
 
 
 def expected() -> dict[pathlib.Path, str]:
     files = declared()
-    out = {APP / "pins.mjs": pins_module(files)}
+    out = {REPORT_ASSETS / "pins.mjs": pins_module(files)}
     for page in sorted(PAGES.glob("*.html")):
         text = page.read_text(encoding="utf-8")
         if len(BLOCK.findall(text)) != 1:
@@ -82,7 +82,7 @@ def main(argv: list[str]) -> int:
             if "--check" not in argv:
                 path.write_text(text, encoding="utf-8")
     if "--check" in argv and stale:
-        print("pins differ from site/app/cdn.json: " + ", ".join(stale) + " — run tests/report_pins.py")
+        print("pins differ from site/report_assets/cdn.json: " + ", ".join(stale) + " — run tests/report_pins.py")
         return 1
     return 0
 
