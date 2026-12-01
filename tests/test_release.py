@@ -71,17 +71,20 @@ def test_the_report_pages_paths_reach_hosting(repo):
     shared modules and styles, are included and pass verify; other files in
     the same folders are not included."""
     (repo / "site" / "relatorios").mkdir()
-    (repo / "site" / "app").mkdir()
+    (repo / "site" / "report_assets").mkdir()
     (repo / "site" / "relatorios" / "p01.html").write_text("<!doctype html><title>P01</title>")
     (repo / "site" / "relatorios" / "p01.report.json").write_text('{"id": "P01"}')
-    (repo / "site" / "app" / "page.mjs").write_text("export const page = true;\n")
-    (repo / "site" / "app" / "page.css").write_text("body { margin: 0 }\n")
-    (repo / "site" / "app" / "notes.md").write_text("not included")
+    (repo / "site" / "report_assets" / "page.mjs").write_text("export const page = true;\n")
+    (repo / "site" / "report_assets" / "page.css").write_text("body { margin: 0 }\n")
+    (repo / "site" / "report_assets" / "notes.md").write_text("not included")
     (repo / "site" / "relatorios" / "draft.json").write_text("{}")
+    retired = repo / "site" / "app"
+    retired.mkdir()
+    (retired / "legacy.mjs").write_text("export const legacy = true;\n")
     body = r.verify(repo, built(repo), live=no_live)
     paths = {f["path"] for f in body["files"]}
-    assert {"relatorios/p01.html", "relatorios/p01.report.json", "app/page.mjs", "app/page.css"} <= paths
-    assert not {"app/notes.md", "relatorios/draft.json"} & paths
+    assert {"relatorios/p01.html", "relatorios/p01.report.json", "report_assets/page.mjs", "report_assets/page.css"} <= paths
+    assert not {"report_assets/notes.md", "relatorios/draft.json", "app/legacy.mjs"} & paths
 
 
 @pytest.mark.parametrize(

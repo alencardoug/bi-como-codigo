@@ -9,5 +9,5 @@ site/package/*.bice
 # declaration, and the code and styles they share. No build: served as committed.
 site/relatorios/*.html
 site/relatorios/*.report.json
-site/app/*.mjs
-site/app/*.css
+site/report_assets/*.mjs
+site/report_assets/*.css
