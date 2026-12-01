@@ -1,9 +1,9 @@
 """The encrypted route's builds and the run's state (docs/framework_prototype.md
 §2.2, §5, §7 step 3).
 
-A build of the encrypted route reads its candidate's tracked sources at a
-recorded commit and `web/envelope.mjs`, and nothing of any fixture: its work
-folder is assembled fresh from an allowlist — archived with the build —,
+A build of the encrypted route reads its candidate's tracked sources and the
+envelope reader at the recorded commit. Its work folder is assembled fresh
+from an allowlist archived with the build,
 checked before the phase, and the phase runs in the sandbox with no network,
 after the sandbox's probe has passed through the same wrapper. The builder
 output is copied out by the harness and archived reproducibly; its digest is
@@ -14,7 +14,7 @@ identities (§5, FPROTO-6-07): each build invocation's own id and build input �
 the allowlist's digest —, the builder output's digest, and the harness inputs
 — the Git trees of `prototypes/framework/` (declarations, `cdn.json`,
 lockfiles and the sandbox wrapper among them) and of the gate's package, and
-`web/envelope.mjs`. **Any** build invocation of either candidate discards the
+the reader. **Any** build invocation of either candidate discards the
 draw, both artifacts and every measure, even when it reproduces the same
 bytes; so does a change of the harness inputs. Every stage run is appended as
 a `verdict.Record`.
@@ -53,7 +53,8 @@ REPO = roots.CHECKOUT  # the repository: its Git objects; a snapshot's files are
 RUNS = roots.RUNS
 #: What the harness is made of, by path in the repository, at a commit (§5) — the Python
 #: dependencies too, which the inspector, the oracle and the compressors run on (CMP-1-03).
-HARNESS_PATHS = ("prototypes/framework", "src/bi_como_codigo", "web/envelope.mjs", "pyproject.toml", "uv.lock", "firebase.json")
+HARNESS_PATHS = ("prototypes/framework", "src/bi_como_codigo", "pyproject.toml", "uv.lock", "firebase.json")
+ENVELOPE_PATHS = (roots.ENVELOPE, "site/app/envelope.mjs", "web/envelope.mjs")
 OWN_BUILD = ["/usr/bin/python3", "-I", "build.py", "package"]
 #: Evidence's encrypted build: A7's configuration, and no `evidence sources` — there is no source (§3, A3).
 EVIDENCE_BUILD = ["/usr/bin/sh", "-c", "npm run build:pinned"]
@@ -68,6 +69,14 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(REPO), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
+def envelope_path(commit: str) -> str:
+    paths = set(_git("ls-tree", "--name-only", commit, "--", *ENVELOPE_PATHS).splitlines())
+    for path in ENVELOPE_PATHS:
+        if path in paths:
+            return path
+    raise Refused(f"no envelope reader is tracked at {commit}")
+
+
 def harness_inputs(commit: str, *, require_clean: bool = True) -> dict[str, str]:
     """The Git object of each harness path at `commit`: the harness's identity (§5).
 
@@ -77,10 +86,11 @@ def harness_inputs(commit: str, *, require_clean: bool = True) -> dict[str, str]
     paths refuses the run, and so does a HEAD whose harness objects are not the
     commit's — another commit with the same objects, a change of documents only,
     is the same harness (CMP-3-03)."""
-    objects = {path: _git("rev-parse", f"{commit}:{path}") for path in HARNESS_PATHS}
+    paths = (*HARNESS_PATHS, envelope_path(commit))
+    objects = {path: _git("rev-parse", f"{commit}:{path}") for path in paths}
     if require_clean and not roots.PINNED:
-        dirty = _git("status", "--porcelain", "--untracked-files=all", "--", *HARNESS_PATHS)
-        head = {path: _git("rev-parse", f"HEAD:{path}") for path in HARNESS_PATHS}
+        dirty = _git("status", "--porcelain", "--untracked-files=all", "--", *HARNESS_PATHS, *ENVELOPE_PATHS)
+        head = {path: _git("rev-parse", f"HEAD:{path}") for path in (*HARNESS_PATHS, envelope_path("HEAD"))}
         if dirty or head != objects:
             raise Refused(f"the harness is not {commit} as committed:\n{dirty or 'HEAD holds other harness objects'}")
     return objects
@@ -89,7 +99,7 @@ def harness_inputs(commit: str, *, require_clean: bool = True) -> dict[str, str]
 def snapshot(commit: str, dest: pathlib.Path) -> pathlib.Path:
     """Every harness path's tracked files at `commit`, from its Git objects, into `dest`, read-only."""
     import tarfile
-    data = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", commit, "--", *HARNESS_PATHS],
+    data = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", commit, "--", *HARNESS_PATHS, envelope_path(commit)],
                           check=True, capture_output=True).stdout
     dest.mkdir(parents=True)
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
@@ -273,7 +283,7 @@ def prove_sandbox() -> sb.Proof:
 def own_allowlist(commit: str) -> al.Allowlist:
     """B's build inputs: its tracked sources and the envelope's reader, at the
     commit. No fixture, no package, no clear-mode file (§2.2)."""
-    return al.tracked(commit, "prototypes/framework/own/") + al.tracked(commit, "web/envelope.mjs")
+    return al.tracked(commit, "prototypes/framework/own/") + al.tracked(commit, envelope_path(commit))
 
 
 @serialized
@@ -363,7 +373,7 @@ def evidence_sources(commit: str) -> al.Allowlist:
                 continue
             e = dataclasses.replace(e, dest=rest)
         out.append(e)
-    envelope = al.tracked(commit, "web/envelope.mjs").entries[0]
+    envelope = al.tracked(commit, envelope_path(commit)).entries[0]
     out.append(dataclasses.replace(envelope, dest="components/envelope.mjs"))
     return al.Allowlist(tuple(out))
 

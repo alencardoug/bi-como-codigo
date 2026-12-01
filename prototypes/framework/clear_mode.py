@@ -34,6 +34,7 @@ import fixture as fx_mod
 import inspect_output as io_
 import npm_offline as npm
 import roots
+import route
 import sandbox as sb
 import trees
 
@@ -180,7 +181,7 @@ def own(commit: str, *, root: pathlib.Path = CLEAR / "own", fresh: bool = False)
     build_work = root / "build-work"
     if build_work.exists():
         shutil.rmtree(build_work)
-    allow = al.tracked(commit, "prototypes/framework/own/") + al.tracked(commit, "web/envelope.mjs") + al.single("data/p01.parquet", parquet)
+    allow = al.tracked(commit, "prototypes/framework/own/") + al.tracked(commit, route.envelope_path(commit)) + al.single("data/p01.parquet", parquet)
     record["build_inputs"] = {"allowlist_sha256": allow.digest, "files": len(allow.entries)}
     al.assemble(allow, build_work)
     al.check(allow, build_work)

@@ -18,9 +18,9 @@
 
 | Field | Information |
 |---|---|
-| Date | 2026-11-25 — revision 3: step 2 built (§5), and an assumption on media types (§8). Revision 2: approved by the Owner. Revision 1, the plan with N116 to N119 |
+| Date | 2026-12-01 — revision 10 covers the protected assets path and the offline check of the sealed export (§5, §9). Revision 9 screened the sealed export against the page, corrected contrast, enabled preview support for checks 1 to 3 and added detail checks for every month (§9). 2026-11-25 — revision 8: the page's PR #34 and its preview; the types measured, and check 4 run against it with the diagnostic's `allow` list (§8, §9). Revision 7: the browser checks skipped on a CI runner with no pinned bodies (§9). Revision 6: the summary as a crosstab, by the Owner's N120 (§6, §9). Revision 5: check 4 and the checks on the real package built (§9). Revision 4: step 3's page and checks 1 to 3 built (§5, §9). Revision 3: step 2 built (§5), and an assumption on media types (§8). Revision 2: approved by the Owner. Revision 1, the plan with N116 to N119 |
 | Author | Claude Code |
-| Status | **Plan, approved by the Owner on 2026-11-25 (N115)**, with its decisions N116 to N119 and the choices of §7. Work starts from the tag `checkpoint-2.4` (`e9f3007`); nothing built yet |
+| Status | **In progress under the plan approved on 2026-11-25 (N115).** Step 2 merged as PR #33. The protected path follow-up is prepared on `p01-report-assets`. The updated page on the invented fixture needs a new preview for PR #34 before the sealed package's PR (§5). |
 
 **[measured]** has output behind it; **[planned]** is intent; **[assumed]** is a premise the stage
 proves or refutes (§8).
@@ -81,7 +81,7 @@ release. N116 settles this (§6).
 ### 3.1 Where the page lives
 
 - The page goes under `site/`. The report is `site/relatorios/p01.html` with its declaration
-  `site/relatorios/p01.report.json`. The shared code goes under `site/app/`: runner, page, chart,
+  `site/relatorios/p01.report.json`. The shared code goes under `site/report_assets/`: runner, page, chart,
   popup, tables, theme. The envelope's reader moves there from `web/envelope.mjs`, and `test-js`
   follows it.
 - **No build step** (C1): the files are served as committed. Modules of the page's own origin need
@@ -109,10 +109,9 @@ release. N116 settles this (§6).
     filter.
 - **The popup's values come from the exact decimal text**, formatted as the tables format them. The
   chart gets `DOUBLE` only to draw.
-- **The partial month is the view's last month.** On M59's capture, its units are 7 % of the median
-  of the twelve months before **[measured]**. The stage confirms this on the exported package. The
-  notice changes from "os números ainda vão mudar", which frozen synthetic data does not do, to say
-  that the month is incomplete in the data (C4).
+- **The partial month is the view's last month.** In M59's capture and in the sealed export, its units
+  are 7.0% of the median of the preceding twelve months **[measured]**. The notice explains that
+  the data ends before the end of the month (C4).
 
 ### 3.3 The chart's interactions (N104), completed
 
@@ -132,8 +131,8 @@ release. N116 settles this (§6).
 
 ### 3.4 Keyboard, focus, 360 px, light and dark
 
-- Native controls, a visible focus ring everywhere, and a fixed tab order: filters, chart, legend,
-  tables, logout.
+- Native controls, a visible focus ring everywhere, and a fixed tab order: filters, logout, legend,
+  chart, tables — as built (§9).
 - At 360 px, the page has no horizontal scroll. Each table scrolls inside its own region, and the
   axis thins its labels.
 - Colour tokens on `:root`, the dark ones under `prefers-color-scheme` (N118). Vega's config follows
@@ -193,9 +192,11 @@ only. Where each one runs is N119's.
    still stand as tokens where the site shows them, so both stay needed.
 3. **Ordinary PRs**, each with its preview (N117): the page, then the real package from 2.4's run in
    `site/package/` (N109). Checks 1 to 3 run locally before each PR and against each preview.
-   Between the two, `export collisions` runs at the page's commit in a short read window: the
-   page's own code may still hold a value as a token, as M62 found six in 2.3's page. Each one
-   leaves the code or is approved under N108 in a protected PR, before the real package's PR.
+   The protected follow-up `p01-report-assets` changes the allowed paths first. After the Owner's
+   review and merge, update PR #34 on `p01-page` and check the new fixture preview. The offline
+   scan uses the page's committed public files and the exact package that will enter the second
+   PR, matched to the stage 2.4 receipt (§9). Clear-value matches must be removed or approved
+   under N108 before that PR.
 4. Close: evidence, this document's status, PLAN's status of 2.5, and `make check` green.
 
 ## 6. The Owner's decisions
@@ -211,6 +212,11 @@ Asked on 2026-11-25, each answered with the recommended alternative. They live i
 - **N119** — checks 1 to 3 on the fixture in `make check`. Check 4 and the checks on the real package
   run in targets of their own.
 
+Asked while building, after the first look at the real package:
+
+- **N120** — the summary is a crosstab: a month per row, a root category per column, each cell the net
+  revenue. Units stay in the detail.
+
 ## 7. Choices taken here, unless the Owner objects
 
 - **C1** — no build step (§3.1).
@@ -218,7 +224,7 @@ Asked on 2026-11-25, each answered with the recommended alternative. They live i
   dependency of the tests.
 - **C3** — the chart's keyboard path (§3.3).
 - **C4** — the notice of the partial month (§3.2). Its Portuguese text is reviewed in the PR.
-- **C5** — the envelope's reader moves to `site/app/` (§3.1).
+- **C5** — the envelope's reader moves to `site/report_assets/` (§3.1).
 
 ## 8. Not verified, and assumptions
 
@@ -230,8 +236,149 @@ Asked on 2026-11-25, each answered with the recommended alternative. They live i
   check 1 of §4 holds it.
 - **[measured, approximately]** §2 reads the capture's CSV text as each value's canonical form. The
   authoritative search is `verify`'s, on the exported package.
-- **[assumed]** Hosting serves `.mjs` as `text/javascript`, which a module script needs, and `.css`
-  as `text/css`, the types `release/media_types.txt` declares. The preview of the page's PR (N117)
-  proves it.
+- **[measured]** Hosting serves `.mjs` as `text/javascript`, which a module script needs, and `.css`
+  as `text/css`, the types `release/media_types.txt` declares: on the preview of PR #34, the page's
+  PR (N117), on 2026-11-25.
 - The real package on a preview is encrypted under public passwords (N22): whoever has the preview's
   URL can read it. That is the same as the publication at 2.10, by design.
+
+## 9. The implementation
+
+The pinned metadata records P01's view audit against definition `0471f6a` for non-additivity,
+time-dependent balances and truncated populations. Its two named checks, equality with the
+independent reference and equality with the population of realised orders, passed on 2026-11-20.
+P01 reads flows from realised orders. The report keeps `order_count` at the view grain and
+sums additive revenue for the chart and summary. [Pinned audit and check results](https://github.com/alencardoug/mvp_eng_dados_2/blob/b0ef66e3ab42ce83c447c875c832f10f04db0d19/docs/pacote_de_metadados.json)
+
+**What was built** for P01, as §3 planned it, with these choices made while building:
+
+- `site/relatorios/p01.html` and `p01.report.json`; in `site/report_assets/`, the page (`page.mjs`), the engine
+  (`engine.mjs`), the package's source (`source.mjs`), the runner (`report.mjs`), the tables
+  (`tables.mjs`), the chart (`chart.mjs`), the styles (`page.css`), Arrow's shim and the pins. The
+  reader moved there from `web/` (C5, `92a66eb`), with the JavaScript suite and the prototype's harness.
+- **The pins** (C1): `tests/report_pins.py` writes each page's import map and scripts and
+  `site/report_assets/pins.mjs` from `site/report_assets/cdn.json`, the pins of 2.3 unchanged. `make check` refuses a page
+  that differs. `cdn.json` is not deployed.
+- **The legend is the page's own**, buttons above the plot, not Vega's. The vertical, the highlight and
+  the isolation are Vega signals the page sets, so the pointer, the keyboard and touch take one path.
+  A tap places the vertical only. Isolating is the legend's job on touch.
+- **The partial month is drawn as such.** The first look at the real package showed every line falling
+  in its last month. The line from the month before to it is dashed, and the month is marked "mês
+  incompleto" on the chart.
+- **Direct labels** at each line's end, spread apart with leader lines, from 40rem up. Below that, the
+  legend and the popup carry identity, and the chart takes the whole width.
+- **The chart colours** started with the first four slots of the categorical palette. Three light
+  shades fell below 3:1 against white. The November 30 correction darkened those three shades.
+  Check 3 now enforces the threshold in both schemes. The weakest series measures 3.37:1 in light
+  and 5.01:1 in dark. **[measured]**
+- **N116 shapes the code**: no colour token is a hex made only of digits, and the package is fetched
+  with `cache: "no-cache"`. Ciphertext may sit in the HTTP cache, and 2.3's `no-store` would hold a
+  channel type of the real data as a token.
+- **The summary is a crosstab** (N120). On the real package, the long table had 132 rows, a month
+  by a root category each. It now has 33 rows, a month each, and a column per root category. Its
+  query still gives the grid as long rows; the runner (`report.pivot`) only lays them out and
+  formats them, sums nothing and refuses a cell given twice. The month is a row header and stays
+  in place as the table scrolls sideways; so do the caption and the notice of the partial month.
+  A G shows `—`, keyed once under the table, and is read as "Sem vendas neste recorte.".
+- **The invented P01** (`tests/site_fixture.py`, `p01_rows`) is a grid of fourteen months, three
+  channels and four root categories. It holds a G under every filter, a G under one channel, a Z, a
+  channel with no row in the last month, and the partial month. `site/package/` was sealed again from it.
+
+**Checks 1 to 3** are `tests/test_report_page.py`, in `make check` (N119), with
+`tests/browser/report_page.mjs` reading the page. They check:
+
+- the pins, the additivity of every sum and the question, against the pinned metadata;
+- the inputs;
+- under each filter, the summary's headers, cells and key, plus the detail of every month, cell
+  by cell. The checks also cover every month on the axis, each SVG series, the colours and the
+  exact text of each month's popup.
+- the mark of the partial month;
+- the legend's isolation, Shift and double click, hover;
+- a click on a line;
+- the keyboard's vertical and its announcement;
+- the tab order and every focus ring;
+- 360 px with a tap;
+- both schemes' contrast;
+- logout.
+
+The month's x is read where the vertical stands. The value's y is read from the axis labels less
+their baseline offset, since Vega rounds its grid lines to whole pixels; a point must fall within
+0.75 px. The pinned bodies are served from a cache by their sha256 (`BICE_CDN_CACHE`), seeded from
+2.3's copies. DuckDB's extension host refuses Python's own HTTP client, so on a CI runner, which
+has no cache, the browser checks are skipped, as with no Chrome: they run in `make check` and against
+each preview, not in the candidate workflow.
+
+- **[measured]** 36 checks in about 17 s on this machine, stable over runs; 38 with the crosstab.
+- **[measured]** Counter-proof of the crosstab: with its G cells as plain text and no row headers,
+  the summary's check fails under every filter.
+- **[measured]** Counter-proofs: with 2.3's chart query, which has no null rows, 7 checks fail — the
+  axis, the lines through G, a popup's month, the mark. Summing `order_count` fails the additivity
+  check.
+- **[measured]** On the real package, served locally, no error reached the console and the page did
+  not scroll sideways at 360 px. Its screenshots stay outside Git.
+
+**On the real package** the same checks run with `BICE_REPORT_PACKAGE` naming a sealed package's
+folder: the page is served with it, and the oracle opens P01 with the public password through the
+Python reader, its Parquet read in a private temporary folder removed at once. The command prints
+names and counts only (`tests/test_report_page.py`'s docstring). `Makefile` is protected, so there is
+no target yet; a variable stands in for one.
+
+- **[measured]** On 2.4's package: 37 passed, and the invented grid's own case was skipped.
+- That run caught the tap check judging by the rotated labels' anchors, a constant distance off their
+  months. With 33 months at 360 px, that is a neighbour. The check now reads the vertical itself.
+
+Set `BICE_REPORT_URL` to the full P01 page URL to run checks 1 to 3 against a preview. For the
+real package's preview, set `BICE_REPORT_PACKAGE` as well so the expected values come from the
+local sealed export.
+
+The local browser and package mutation tests generate their own invented package from the contract.
+The release tests also verify the package shipped by the checkout. This lets the sealed export
+replace the fixture in its own PR while the checks of invented rows keep exercising their
+declared cases.
+
+**Check 4**, N96's oracle, is `tests/test_report_oracle.py`, run with `BICE_ORACLE=1`, before each PR and
+against a preview's URL (`BICE_ORACLE_URL`). It drives 2.3's own diagnostic,
+`prototypes/framework/browser/diagnostic.mjs`: the same journey, and hooks in every realm, workers
+included. Its one change, the Owner's choice of 2026-11-25, is an optional `allow` list of hosts that
+resolve beside the local server. 2.3's diagnostic resolves no other host, so it could not reach a
+preview. Against a preview, the test allows that preview's host alone, and every other host stays
+unresolved. It judges four things:
+
+- WebCrypto only within a login attempt, and no successful unwrap or decrypt in the wrong one;
+- no write to any store;
+- every worker of the session ended at logout, with no report on the way back;
+- no value of the package readable at the end.
+
+It reports the closed profile's files that hold a text of the invented package.
+
+- **[measured]** 6 passed in about 18 s; on disk, no file held one. Against PR #34's preview, 6 passed
+  in about 24 s, with no file holding one. Before the `allow` list, the journey found no login box
+  there.
+- **[measured]** Counter-proofs: a page that keeps a chart row in `sessionStorage` and derives a key on
+  load fails three of the judged checks.
+
+**[measured, 2026-11-30]** The stage 2.4 manifest and all 16 envelopes match the committed export
+receipt. The collision diagnostic reused the sealed Parquet payloads and scanned the public bytes
+at `972930f` with the gate's N116 matching. It counted 13 file/value matches, two already approved
+under N108. Running the gate with a local copy of the sealed package refused the candidate both
+with no live package and with the invented fixture as the stand-in for live.
+
+The upstream read window closed on 2026-11-30 with verified build sequence 129. The stage 2.4
+contract names only sequence 125, so a round-trip diagnostic over build 129 would fail at the
+provenance check. The 2026-12-01 continuation uses the offline scan of the receipt-verified export
+for step 3. The publishing workflow compares the candidate against the package actually served
+live. [Warehouse read record](https://github.com/alencardoug/mvp_eng_dados_2/blob/665b1f7b014fec413c53c6c2b68934da00359f93/docs/achados_nl_sql.md#4-registro)
+
+The local changes removed six of the unapproved file/value matches from comments, chart constants
+and the envelope reader's duplicate length literals. The chart dims other series to 20% opacity.
+Checks 1 to 3 now drive the month selector and compare every detail table, including empty
+slices. They passed on the invented fixture (38 passed) and on the sealed export (37 passed,
+one fixture-only skip). Check 4 passed both locally and on PR #34's existing preview (six each).
+
+The five matches in the former shared assets path prompted the move to `site/report_assets/`.
+On December 1 the local gate accepted all 31 candidate files with the verified sealed export.
+The two runs used no live package and the invented fixture as the stand-in for live. Both
+reported candidate digest
+`fa2454b23a93fc751ecd9d53285dfeaa640002e23cb63886fe24bb9c51da0048`.
+The protected path change precedes the updated fixture preview (§5).
+

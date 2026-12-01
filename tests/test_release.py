@@ -68,14 +68,12 @@ def test_the_committed_fixture_verifies(repo):
 
 def test_the_report_pages_paths_reach_hosting(repo):
     """docs/report_page.md §3.1: a report's page and declaration, and the
-    shared modules and styles, are included and pass verify; other files in
-    the same folders are not included."""
-    (repo / "site" / "relatorios").mkdir()
-    (repo / "site" / "report_assets").mkdir()
-    (repo / "site" / "relatorios" / "p01.html").write_text("<!doctype html><title>P01</title>")
-    (repo / "site" / "relatorios" / "p01.report.json").write_text('{"id": "P01"}')
-    (repo / "site" / "report_assets" / "page.mjs").write_text("export const page = true;\n")
-    (repo / "site" / "report_assets" / "page.css").write_text("body { margin: 0 }\n")
+    shared modules and styles, are included and pass verify — the committed
+    P01 among them —; other files in the same folders are not included."""
+    (repo / "site" / "relatorios" / "p99.html").write_text("<!doctype html><title>P99</title>")
+    (repo / "site" / "relatorios" / "p99.report.json").write_text('{"id": "P99"}')
+    (repo / "site" / "report_assets" / "extra.mjs").write_text("export const extra = true;\n")
+    (repo / "site" / "report_assets" / "extra.css").write_text("body { margin: 0 }\n")
     (repo / "site" / "report_assets" / "notes.md").write_text("not included")
     (repo / "site" / "relatorios" / "draft.json").write_text("{}")
     retired = repo / "site" / "app"
@@ -83,8 +81,9 @@ def test_the_report_pages_paths_reach_hosting(repo):
     (retired / "legacy.mjs").write_text("export const legacy = true;\n")
     body = r.verify(repo, built(repo), live=no_live)
     paths = {f["path"] for f in body["files"]}
-    assert {"relatorios/p01.html", "relatorios/p01.report.json", "report_assets/page.mjs", "report_assets/page.css"} <= paths
-    assert not {"report_assets/notes.md", "relatorios/draft.json", "app/legacy.mjs"} & paths
+    assert {"relatorios/p99.html", "relatorios/p99.report.json", "report_assets/extra.mjs", "report_assets/extra.css"} <= paths
+    assert {"relatorios/p01.html", "relatorios/p01.report.json", "report_assets/page.mjs", "report_assets/page.css", "report_assets/envelope.mjs"} <= paths
+    assert not {"report_assets/notes.md", "relatorios/draft.json", "report_assets/cdn.json", "app/legacy.mjs"} & paths
 
 
 @pytest.mark.parametrize(
